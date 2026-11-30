@@ -1,0 +1,6 @@
+name: baseline
+policy: fifo
+max_active: 8
+prefill_chunk_size: 128
+batching: one_request_per_forward
+decode_order: admission_order

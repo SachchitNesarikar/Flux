@@ -1,0 +1,2 @@
+# Optional report plotting dependency. The model/runtime pins live in benchmark/requirements-t4.txt.
+matplotlib
