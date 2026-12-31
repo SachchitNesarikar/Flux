@@ -30,7 +30,6 @@ class InferenceEngine:
         if max_decodes_per_step is not None and max_decodes_per_step < 1:
             raise ValueError("max_decodes_per_step must be positive")
         self.max_decodes_per_step = max_decodes_per_step
-        self.last_token_logits_only = False
         self.target = target
         self.device = device
         self.max_active = max_active
@@ -53,7 +52,6 @@ class InferenceEngine:
             cache_position, cache_position + len(input_ids),
             dtype=torch.long, device=self.device,
         ).unsqueeze(0)
-        logits_options = {"logits_to_keep": 1} if self.last_token_logits_only else {}
         with torch.inference_mode():
             outputs = self.target(
                 input_ids=ids,
@@ -61,7 +59,6 @@ class InferenceEngine:
                 use_cache=True,
                 cache_position=positions[0],
                 position_ids=positions,
-                **logits_options,
             )
         return outputs.logits[0, -1], outputs.past_key_values
 
@@ -100,9 +97,6 @@ class InferenceEngine:
         while self.pending and len(self.active) < self.max_active:
             self.active.append(self.pending.popleft())
 
-    def _prefill_forward(self, input_ids, past_key_values, cache_position, final):
-        return self._forward(input_ids, past_key_values, cache_position)
-
     def step(self, arrivals: list[dict], emit: Callable[[str, int], None]) -> None:
         for request in arrivals:
             state = RequestState.from_request(request)
@@ -135,9 +129,8 @@ class InferenceEngine:
             start = prefill_state.prompt_cursor
             end = min(start + self.prefill_chunk_size, len(prefill_state.prompt_ids))
             chunk = prefill_state.prompt_ids[start:end]
-            logits, cache = self._prefill_forward(
-                chunk, prefill_state.past_key_values, prefill_state.cache_length,
-                end == len(prefill_state.prompt_ids),
+            logits, cache = self._forward(
+                chunk, prefill_state.past_key_values, prefill_state.cache_length
             )
             prefill_state.past_key_values = cache
             prefill_state.cache_length += len(chunk)

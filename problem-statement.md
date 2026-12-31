@@ -28,9 +28,9 @@ These are starting points. A well-tested change in one area is sufficient. You m
 - Weights, runtime setup, and warmup are outside the timed replay. After the clock starts, process each request on the assigned GPU with no outbound inference calls. Your engine may queue excess work and admit up to eight requests at a time.
 - Select T4 before uploading the kit. Switching runtimes can clear `/content` and notebook variables, so rerun setup after a switch. A Colab T4 is mandatory for the submitted measurements and official scoring. You can prepare inputs and debug the adapter on CPU.
 
-Colab GPU access varies with availability and usage limits.
+Colab GPU access varies with availability and usage limits. [Colab FAQ](https://research.google.com/colaboratory/faq.html)
 
-Model checkpoints are pinned in the runner: Qwen/Qwen2.5-1.5B target revision `8faed761d45a263340a0528343f099c05c9a4323` and optional Qwen/Qwen2.5-0.5B draft revision `060db6499f32faf8b98477b0a26969ef7d8b9987`.
+Model checkpoints are pinned in the runner. [Target checkpoint](https://huggingface.co/Qwen/Qwen2.5-1.5B/tree/8faed761d45a263340a0528343f099c05c9a4323) · [Optional draft checkpoint](https://huggingface.co/Qwen/Qwen2.5-0.5B/tree/060db6499f32faf8b98477b0a26969ef7d8b9987)
 
 ## Request and streaming contract
 

@@ -3,207 +3,128 @@
 
   # FLUX — Adaptive Inference Engine
 
-  **Exploring latency-aware scheduling and inference-path optimization for local LLM inference.**
+  **Exploring latency-aware scheduling for local LLM inference.**
 
-  **Release:** `v0.1.3` · **Status:** Experimental benchmarked candidate · **Benchmark GPU:** NVIDIA Tesla T4
+  [![Tests](https://github.com/SachchitNesarikar/Flux/actions/workflows/tests.yml/badge.svg)](https://github.com/SachchitNesarikar/Flux/actions/workflows/tests.yml)
+  ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
+  ![Runtime](https://img.shields.io/badge/Runtime-NVIDIA%20T4-76B900)
+  ![Status](https://img.shields.io/badge/Release-v0.2.0%20experimental-orange)
 </div>
 
-FLUX is an experimental LLM inference engine focused on the scheduling and execution trade-offs between new requests waiting for their first token and active requests waiting for their next token.
+FLUX is an experimental inference engine for studying the scheduling tension between **new requests waiting for their first token** and **active requests waiting for their next token**. It currently provides a target-only FIFO reference and a fixed-chunk prefill candidate, with a replay harness that measures both latency clocks while checking exact greedy outputs.
 
-The v0.1.3 candidate evaluates two inference-path optimizations:
+> **Current state:** v0.2.0 is an experimental decode-capped release. It has not yet been benchmarked or validated on a T4. The sections below include historical v0.1.0 evidence for reference.
 
-1. **Capped decoding** to enforce the configured output-token budget.
-2. **Intermediate vocabulary-projection skipping** during prefill chunks whose logits are not consumed.
+## v0.2.0 (not yet measured on a T4)
 
-The benchmark compares an uncapped FIFO baseline, the optimized candidate, and an ablation that retains capped decoding while disabling intermediate projection skipping.
+The optimized variant now decodes at most 4 streams per step, oldest first, and keeps 128-token prefill chunks. Each request therefore gets the same forward passes as in the oracle.
 
-## v0.1.3 implementation
+Simulated on the public traces with a flat 36 ms per forward pass (fitted by eye to the v0.1.0 results; this is not a GPU measurement):
 
-### Capped decoding
+| Metric | FIFO | v0.2.0 |
+|---|---:|---:|
+| Burst p95 TTFT | 7,680 ms | 5,232 ms |
+| Pressure p95 worst gap | 288 ms | 180 ms |
+| Pressure p95 TTFT | 11,576 ms | 11,216 ms |
+| Makespan (Burst / Pressure) | 11,016 / 12,960 ms | unchanged |
 
-The decode path enforces each request's configured output-token budget, preventing generation beyond the requested maximum.
+Trade-off: streams beyond the oldest 4 pause until an older one finishes. The value 4 matches the number of steady streams in the challenge brief.
 
-### Skipping intermediate vocabulary projections
+The measured sections below, `results/`, and `reports/` describe historical v0.1.0 evidence and must not be presented as v0.2.0 benchmark results.
 
-During chunked prefill, only the final prefill chunk's logits are required to select the first generated token. For intermediate chunks, FLUX invokes the Qwen2 decoder directly and skips the unused vocabulary projection. The final prefill chunk and subsequent decode steps use the full model path with `logits_to_keep=1`.
+## What is here
 
-This optimization does not skip transformer layers or change the FIFO scheduling policy.
-
-### Compared variants
-
-| Variant | Configuration |
-|---|---|
-| FIFO baseline | Uncapped FIFO reference |
-| Optimized | Capped decoding + intermediate vocabulary-projection skipping |
-| Ablation | Capped decoding without intermediate vocabulary-projection skipping |
-
-The benchmark uses the same model, target revision, hardware, workloads and three-trial protocol for all variants.
-
-## T4 benchmark results
-
-<details>
-<summary><strong>Environment and protocol</strong></summary>
-
-- GPU: NVIDIA Tesla T4
-- PyTorch: `2.12.0+cu126`
-- Transformers: `5.15.1`
-- Target revision: `8faed761d45a263340a0528343f099c05c9a4323`
-- Workloads: Burst and Streaming Pressure
-- Trials: 3 per workload and variant (18 measured replays total)
-- Correctness: exact-request fraction against the benchmark oracle
-- Latency values: median of the three trials
-- Exact-request fraction: minimum across the three trials
-- Peak allocated memory: reported by the runner for each variant/workload
-
-</details>
-
-### Summary — median across three trials
-
-Lower latency is better. Exact-request fraction should be 1.000.
-
-| Workload | Metric | FIFO baseline | Optimized | Ablation |
-|---|---|---:|---:|---:|
-| Burst | p95 TTFT | 7,559.542 ms | **5,164.831 ms** | 5,823.316 ms |
-| Burst | Makespan | 11,294.899 ms | **11,133.351 ms** | 11,424.857 ms |
-| Burst | Peak allocated memory | 3,071.3 MiB | **3,043.0 MiB** | 3,043.0 MiB |
-| Burst | Exact-request fraction | 1.000 | 1.000 | 1.000 |
-| Pressure | p95 TTFT | 11,924.099 ms | 11,518.302 ms | **11,110.907 ms** |
-| Pressure | p95 worst inter-token gap | 386.588 ms | **268.336 ms** | 287.159 ms |
-| Pressure | Makespan | 13,283.287 ms | 13,287.985 ms | 13,285.034 ms |
-| Pressure | Peak allocated memory | 3,084.7 MiB | 3,103.5 MiB | 3,103.5 MiB |
-| Pressure | Exact-request fraction | 1.000 | 1.000 | 1.000 |
-
-### Per-trial measurements
-
-All values below are copied from the benchmark runner output. Times are milliseconds; memory is MiB.
-
-#### Burst
-
-| Variant | Trial | Exact | p95 TTFT | Makespan | Peak memory |
-|---|---:|---:|---:|---:|---:|
-| FIFO baseline | 1 | 1.000 | 8,074.914 | 11,294.899 | 3,071.3 |
-| FIFO baseline | 2 | 1.000 | 7,559.542 | 11,236.102 | 3,071.3 |
-| FIFO baseline | 3 | 1.000 | 7,471.259 | 11,421.695 | 3,071.3 |
-| Optimized | 1 | 1.000 | 5,072.213 | 11,133.351 | 3,043.0 |
-| Optimized | 2 | 1.000 | 5,164.831 | 10,773.389 | 3,043.0 |
-| Optimized | 3 | 1.000 | 5,588.847 | 11,142.951 | 3,043.0 |
-| Ablation | 1 | 1.000 | 5,856.933 | 11,409.167 | 3,043.0 |
-| Ablation | 2 | 1.000 | 5,789.764 | 11,424.857 | 3,043.0 |
-| Ablation | 3 | 1.000 | 5,823.316 | 11,446.055 | 3,043.0 |
-
-#### Streaming Pressure
-
-| Variant | Trial | Exact | p95 TTFT | p95 worst gap | Makespan | Peak memory |
-|---|---:|---:|---:|---:|---:|---:|
-| FIFO baseline | 1 | 1.000 | 11,849.458 | 383.417 | 13,219.801 | 3,084.7 |
-| FIFO baseline | 2 | 1.000 | 11,935.176 | 413.420 | 13,295.700 | 3,084.7 |
-| FIFO baseline | 3 | 1.000 | 11,924.099 | 386.588 | 13,283.287 | 3,084.7 |
-| Optimized | 1 | 1.000 | 11,633.762 | 279.843 | 13,362.482 | 3,103.5 |
-| Optimized | 2 | 1.000 | 11,518.302 | 268.336 | 13,183.378 | 3,103.5 |
-| Optimized | 3 | 1.000 | 11,358.697 | 263.023 | 13,287.985 | 3,103.5 |
-| Ablation | 1 | 1.000 | 11,255.498 | 294.866 | 13,427.112 | 3,103.5 |
-| Ablation | 2 | 1.000 | 11,084.669 | 287.159 | 13,194.848 | 3,103.5 |
-| Ablation | 3 | 1.000 | 11,110.907 | 185.417 | 13,285.034 | 3,103.5 |
-
-### Result plots
-
-The charts below visualize the three-trial medians from the run above.
-
-#### Burst
-
-![Burst p95 TTFT](assets/plots/burst_p95_ttft_ms.png)
-
-![Burst makespan](assets/plots/burst_makespan_ms.png)
-
-#### Streaming Pressure
-
-![Pressure p95 TTFT](assets/plots/pressure_p95_ttft_ms.png)
-
-![Pressure p95 worst inter-token gap](assets/plots/pressure_p95_worst_gap_ms.png)
-
-![Pressure makespan](assets/plots/pressure_makespan_ms.png)
-
-#### Peak allocated GPU memory
-
-![Burst peak memory](assets/plots/peak_memory_burst_mib.png)
-
-![Pressure peak memory](assets/plots/peak_memory_pressure_mib.png)
-
-### Interpretation
-
-- **Burst p95 TTFT:** the optimized variant's median is 31.7% lower than the FIFO baseline (5,164.831 ms vs 7,559.542 ms). Its median makespan is also 1.4% lower.
-- **Pressure p95 TTFT:** the optimized variant's median is 3.4% lower than baseline (11,518.302 ms vs 11,924.099 ms).
-- **Pressure p95 worst inter-token gap:** the optimized variant's median is 30.6% lower than baseline (268.336 ms vs 386.588 ms).
-- **Pressure makespan:** effectively unchanged between baseline and optimized (13,283.287 ms vs 13,287.985 ms).
-- **Correctness:** every measured trial for all three variants reports exact-request fraction `1.000`.
-- **Memory:** the optimized variant uses 28.3 MiB less peak allocated memory on Burst, while using 18.8 MiB more on Pressure than the corresponding FIFO baseline.
-- **Ablation:** it has the best median Pressure p95 TTFT in this run, while the optimized variant has the best median Pressure inter-token gap. This suggests the two optimizations should be interpreted by workload metric rather than assuming one variant wins every metric.
-
-These are measured results for the stated T4 environment and public workloads. They do not establish performance on private evaluation traces or other GPU/runtime combinations.
-
-## Profiling snapshot
-
-The attached Colab output includes a PyTorch profiler snapshot for four sampled Burst steps. Profiler overhead applies, so these figures are diagnostic and are not directly comparable to end-to-end replay latency.
-
-In that sampled profile:
-
-- The profiler reported `1.157 s` total self CPU time and `350.479 ms` self CUDA time for the four sampled steps.
-- `aten::mm` accounted for `242.039 ms` self CUDA time (69.06% in the CPU-operations view).
-- The profile replay's exact fraction against the benchmark oracle was `1.000`.
-
-The supplied text log ends immediately after the Pressure profiling command is launched, so no Pressure profiler table is included here.
-
-## How it works
-
-The engine accepts newly released tokenized requests through `engine.step(arrivals, emit)`. It maintains unfinished work across calls, admits requests FIFO up to the active-request limit, advances existing decodes and processes prefill work in chunks. Each request owns its KV cache. The first output token is selected from the final prefill chunk's logits; subsequent tokens use the committed request history.
-
-The v0.1.3 inference changes affect output-budget enforcement and intermediate vocabulary projection work. They do not introduce a new scheduling policy. The implementation does not claim continuous batching, speculative decoding or cross-request prefix-cache reuse.
+- **Target-only reference:** FIFO admission, up to eight active requests, and 128-token prefill chunks.
+- **Chunked candidate:** the same scheduling structure with fixed 64-token prefill chunks.
+- **Ablation:** reference-sized prefill chunks, used to isolate the chunk-size change.
+- **Exact-output checking:** each request is checked against an independent target-only greedy oracle.
+- **T4 benchmark harness:** Burst and Streaming Pressure workloads, three trials per variant, raw event data, processed metrics and plots.
+- **Edge-case tests:** request bounds, queueing, irregular arrivals, cache isolation and replay deadline behavior using CPU mocks.
 
 ## Quick start
 
-The benchmark target is a single NVIDIA T4 in Google Colab with the pinned model/runtime configuration.
+The scored runtime is a single NVIDIA T4 in Google Colab with the pinned Qwen2.5-1.5B target. Start with the CPU/mock tests:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-For the T4 benchmark environment:
+Run the measured experiment on the required Colab T4:
 
 ```bash
+# Select Runtime → Change runtime type → T4 GPU first.
 python benchmark/setup_t4.py
 python -m pip install -r benchmark/requirements.txt
 ./scripts/run_all.sh
 ```
 
-`./scripts/run_all.sh` regenerates benchmark outputs. Back up existing result artifacts before running it if you need to preserve this recorded run.
+The setup script checks the required GPU and pinned runtime. Do not treat CPU timings or results from another GPU as comparable scored measurements. `scripts/run_all.sh` prepares public inputs, runs tests, then executes all 18 measured replays (2 workloads × 3 variants × 3 trials) and generates the result artifacts.
+
+## Measured results
+
+The following values are from the v0.1.0 T4 run included in this repository. Values are medians across three trials; exact-request fraction is the minimum across the three trials. Lower latency is better.
+
+| Workload | Metric | FIFO baseline | 64-token candidate | Ablation |
+|---|---|---:|---:|---:|
+| Burst | p95 TTFT | 7,401.417 ms | 9,257.664 ms | 7,967.410 ms |
+| Burst | Makespan | 11,235.097 ms | 12,401.530 ms | 11,214.599 ms |
+| Pressure | p95 TTFT | 11,678.136 ms | 13,921.169 ms | 11,909.186 ms |
+| Pressure | p95 worst inter-token gap | 322.660 ms | 331.309 ms | 369.073 ms |
+| Pressure | Makespan | 13,316.849 ms | 15,026.315 ms | 13,277.017 ms |
+| Burst | Exact-request fraction | 1.000 | 1.000 | 1.000 |
+| Pressure | Exact-request fraction | 1.000 | **0.917** | 1.000 |
+
+**Interpretation:** in this run, the fixed 64-token candidate is slower than the FIFO reference on both workloads and is not correctness-clean on Streaming Pressure (11 of 12 requests exact in each trial). It uses less peak allocated GPU memory, but that does not offset the latency regression or correctness failure. The ablation is the reference-sized configuration; small differences between it and `baseline` reflect measured run variation, not a separate optimization claim.
+
+Hardware and software: NVIDIA Tesla T4, PyTorch 2.12.0+cu126, Transformers 5.15.1, target revision `8faed761d45a263340a0528343f099c05c9a4323`. Full per-trial data is in [`results/practice.json`](results/practice.json), processed checks and metrics in [`results/processed/trial_summary.json`](results/processed/trial_summary.json), and generated tables in [`reports/benchmark_report.md`](reports/benchmark_report.md). Plots are in [`results/plots/`](results/plots/).
+
+## How it works
+
+The engine accepts newly released tokenized requests through `step(arrivals, emit)`. It maintains unfinished work across calls, admits requests FIFO up to the active-request limit, advances existing decodes, and processes a prefill chunk for the oldest request still in prefill. Each request owns its KV cache. The first output token is selected from the final prefill chunk's logits; subsequent tokens use the committed request history. EOS does not shorten the required output budget.
+
+The current comparison changes only the prefill chunk size: 128 tokens for the reference and 64 tokens for the candidate. There is no adaptive controller, continuous batching, speculative decoding or cross-request prefix-cache reuse in v0.1.0.
+
+For the adapter contract and competition constraints, see [`problem-statement.md`](problem-statement.md) and [`evaluation.md`](evaluation.md). For implementation details, see [`docs/architecture.md`](docs/architecture.md) (to be added as the design stabilizes) and the source modules under `engine/`, `policies/` and `benchmark/`.
 
 ## Repository map
 
 ```text
 engine/          Request execution and KV-cache ownership
-policies/        FIFO, capped decoding and projection-skipping policies
+policies/        FIFO and fixed-chunk FIFO policies
 benchmark/       Replay driver, oracle, metrics, validation and plots
 configs/         Reference and candidate settings
 submission.py    Judge adapter entry point
- tests/          Unit, replay and edge-case tests
-results/         Raw and processed benchmark artifacts
-reports/         Generated benchmark reports and templates
-assets/          FLUX logo and benchmark plots
+tests/           Unit, replay and edge-case tests
+results/         Raw public practice run and processed metrics
+reports/         Generated benchmark report and report templates
+assets/          FLUX project logo
+docs/releases/   Versioned release evidence and manifest
 ```
 
 ## Known limitations
 
-- These measurements cover the supplied public Burst and Streaming Pressure workloads on a Tesla T4.
-- The profile is a four-step diagnostic sample; it is not a full-run profile and includes profiler overhead.
-- Public practice traces do not guarantee performance on private evaluation traces.
-- Results should not be compared directly across different GPUs, driver stacks or framework versions without a controlled rerun.
+- The 64-token candidate is a fixed policy, not adaptive scheduling.
+- Its Streaming Pressure output differs from the independent oracle for one of twelve requests in each measured trial. Do not use it as a correctness-passing candidate.
+- The CPU/mock edge-case suite does not replace full target-model validation or prove performance on private traces.
+- The public traces are not the organizer's private scoring suite.
+- The 90-second deadline test uses a deterministic fake clock; actual private-trace completion time still needs validation.
+- No causal explanation for the candidate's mismatch or latency regression has been established yet.
 
-## Release history
+## Development
 
-| Version | Description |
-|---|---|
-| v0.1.0 | Original experimental FIFO baseline and earlier fixed-chunk comparison |
-| v0.1.3 | Capped decoding and intermediate vocabulary-projection skipping, with T4 benchmark comparison |
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -v
+python -m compileall -q .
+bash -n scripts/run_all.sh
+```
 
-The `v0.1.0` branch preserves the original baseline. `main` and `release/flux-v0.1.3` contain the current v0.1.3 candidate.
+Please include the exact hardware/runtime, workload, variant, trial count and raw result artifact when reporting performance. Do not compare runs across different GPUs or runtime versions as if they were controlled experiments.
+
+## Release status
+
+- **v0.1.0:** historical measured baseline and fixed-chunk comparison.
+- **v0.2.0:** decode cap of 4 with oldest-first scheduling; implementation complete, T4 benchmark pending.
+
+The v0.1.0 release manifest is [`docs/releases/v0.1.0/MANIFEST.json`](docs/releases/v0.1.0/MANIFEST.json). The Git commit and tag are intentionally pending until the repository contents are approved and committed.

@@ -8,9 +8,8 @@ from types import SimpleNamespace
 from benchmark.driver import replay
 from benchmark.metrics import request_metrics
 from benchmark.oracle import generate_oracle
-from policies.capped_decode import MAX_DECODES_PER_STEP
+from policies.capped_decode import MAX_DECODES_PER_STEP, build_capped_decode
 from policies.fifo import build_baseline
-from policies.skip_intermediate_logits import build_skip_intermediate_logits
 from submission import make_engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,7 +57,7 @@ def make_variant(context, variant: str, max_decodes: int):
     if variant == "baseline":
         return build_baseline(context)
     if variant == "optimized" and max_decodes != MAX_DECODES_PER_STEP:
-        return build_skip_intermediate_logits(context, max_decodes)
+        return build_capped_decode(context, max_decodes)
     if variant in ("optimized", "ablation"):
         return make_engine(context, variant)
     raise ValueError(variant)
