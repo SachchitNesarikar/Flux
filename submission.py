@@ -1,19 +1,37 @@
 from __future__ import annotations
 
-from typing import Literal
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable, Literal, Protocol, TypedDict
 
-from policies.capped_decode import build_capped_decode
-from policies.fifo import build_baseline
+if TYPE_CHECKING:
+    from transformers import Qwen2ForCausalLM
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from two_clocks.engine import make_engine as _make_engine  # noqa: E402
 
 
-def make_engine(context, variant: Literal["optimized", "ablation"]):
-    """Create a fresh judge engine.
+class Request(TypedDict):
+    request_id: str
+    arrival_ms: float
+    prompt_ids: list[int]
+    output_tokens: int
 
-    optimized: at most 4 decodes per step, oldest first; 128-token prefill.
-    ablation:  FIFO reference behavior (decode cap off).
-    """
-    if variant == "optimized":
-        return build_capped_decode(context)
-    if variant == "ablation":
-        return build_baseline(context)
-    raise ValueError(f"unsupported variant: {variant!r}")
+
+class Engine(Protocol):
+    def step(self, arrivals: list[Request], emit: Callable[[str, int], None]) -> None: ...
+
+
+class Context(Protocol):
+    target: Qwen2ForCausalLM
+    device: str
+    eos_id: int
+    max_active: int
+
+
+def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> Engine:
+    """Use context.target, context.device, context.eos_id and context.max_active."""
+    if variant not in ("optimized", "ablation"):
+        raise ValueError(f"unknown variant {variant!r}")
+    return _make_engine(context, variant)
