@@ -1,103 +1,122 @@
-# FLUX v0.3.0
+# FLUX v0.4.0
 
-FLUX is an adaptive inference engine study for the **Drafts on Two Clocks** challenge. It focuses on keeping exact outputs while reducing Burst TTFT and Pressure inter-token latency on an NVIDIA T4.
+A measured Drafts on Two Clocks implementation for greedy Qwen2.5-1.5B inference on one NVIDIA T4. v0.4 combines adaptive scheduling, captured WIDE attention shapes and an expanded KV decoder with exact-output auditing.
 
 ## Release status
 
-**v0.3.0 is the strongest measured release in this repository.** It preserves exact greedy output in every audited public-trial run and substantially improves both headline latency ratios.
+v0.4.0 is the strongest Frozen Engine candidate in this repository. It passed the public timing guards and exactness checks in the saved three-trial T4 run.
 
-| Release | State | Current result |
+| Release | State | Evidence |
 |---|---|---|
-| v0.1.0 | Measured T4 baseline | Fixed 64-token candidate was slower and not correctness-clean on Pressure: 0.917 exact fraction |
-| v0.2.0 | Implementation only | Decode cap of 4, 128-token prefill; T4 validation not recorded |
-| v0.2.5 | Measured CPU/practice stage | 50/70 estimated public score: exactness 30/30, Burst 20/20, Pressure 0/20 |
-| v0.3.0 | Measured T4 candidate | Burst ratio 2.229x, Pressure ratio 3.406x, exact fraction 1.000 |
+| v0.1.0 | Measured T4 baseline | 64-token optimization regressed latency and missed one of twelve Pressure requests per trial |
+| v0.2.0 | Implementation milestone | Added a four-decode oldest-first cap and 128-token prefill; T4 evidence not recorded |
+| v0.2.5 | Measured CPU/practice stage | Estimated 50/70 public score: 30/30 exactness, 20/20 Burst, 0/20 Pressure |
+| v0.3.0 | Measured T4 candidate | 2.229x Burst and 3.406x Pressure ratios, with 1.000 exactness |
+| v0.4.0 | Frozen T4 candidate | 2.322x Burst and 3.722x Pressure ratios, with 1.000 exactness |
 
-The v0.3 score evidence is stored in [`evidence/ved-benchmark-and-profiles.txt`](evidence/ved-benchmark-and-profiles.txt). The ratios are compared against the uncapped FIFO baseline; this run did not preserve a separate total 70/70 score field in the evidence log, so the auditable headline is the exactness and ratio summary above.
+The complete v0.4 investigation is under [Investigations/competetion](Investigations/competetion/), with consolidated conclusions in [C13 findings](Investigations/competetion/findings/C13-findings.md).
 
-## v0.3.0 T4 results
+## v0.4.0 public practice
 
-Environment: one NVIDIA Tesla T4, PyTorch 2.12.0+cu126, Transformers 5.15.1, target revision `8faed761d45a263340a0528343f099c05c9a4323`. All trials below were exact against the public oracle.
+Environment: one Tesla T4, PyTorch 2.12.0+cu126, Transformers 5.15.1, CUDA 12.6, and target revision `8faed761d45a263340a0528343f099c05c9a4323`. Latency uses host callback `perf_counter` timestamps.
 
-| Workload | Metric | FIFO baseline | Ablation | v0.3 optimized |
+| Workload | Metric | FIFO baseline | Pieces ablation | v0.4 optimized |
 |---|---|---:|---:|---:|
-| Burst | Median p95 TTFT | 9,271.817 ms | 4,512.252 ms | **4,159.127 ms** |
-| Burst | Median makespan | 13,014.466 ms | 6,563.057 ms | **6,032.680 ms** |
+| Burst | Median p95 TTFT | 9,724.052 ms | 4,479.099 ms | **4,187.804 ms** |
+| Burst | Median makespan | 13,635.132 ms | 6,475.223 ms | **6,037.614 ms** |
 | Burst | Peak allocated memory | 3,071.3 MiB | 3,346.5 MiB | 5,435.9 MiB |
 | Burst | Exact fraction | 1.000 | 1.000 | 1.000 |
-| Pressure | Median p95 TTFT | 13,595.036 ms | 6,662.092 ms | **6,160.153 ms** |
-| Pressure | Median p95 worst gap | 437.172 ms | 140.797 ms | **128.338 ms** |
-| Pressure | Median makespan | 15,132.956 ms | 7,931.448 ms | **7,372.561 ms** |
+| Pressure | Median p95 TTFT | 14,380.898 ms | 6,619.760 ms | **6,187.101 ms** |
+| Pressure | Median p95 worst gap | 476.258 ms | 143.510 ms | **127.959 ms** |
+| Pressure | Median makespan | 16,073.242 ms | 7,940.725 ms | **7,328.254 ms** |
 | Pressure | Peak allocated memory | 3,084.7 MiB | 3,603.6 MiB | 4,949.8 MiB |
 | Pressure | Exact fraction | 1.000 | 1.000 | 1.000 |
 
-The key improvements are:
+Audit ratios:
 
-- Burst p95 TTFT improved to roughly 55.1% of the measured FIFO baseline.
-- Pressure p95 TTFT improved to roughly 45.3% of the measured FIFO baseline.
-- Pressure p95 worst inter-token gap improved to roughly 29.4% of the baseline gap.
-- The optimized variant exceeded both ablation and baseline latency ratios while preserving exact output.
+- Burst primary metric: **2.322x** over baseline.
+- Pressure primary metric: **3.722x** over baseline.
+- All three optimized and ablation trials passed exactness and timing guards.
 
-## v0.1.0 and v0.2 observations
+## How v0.4 works
 
-v0.1.0 showed why a small implementation change is not enough. The 64-token candidate increased Burst p95 TTFT from 7,401.417 ms to 9,257.664 ms and Pressure p95 TTFT from 11,678.136 ms to 13,921.169 ms. It also missed one of twelve Pressure requests in every trial. That run established FIFO, exactness, and result-schema baselines that later releases could improve against.
+- `Engine.choose` forecasts live decode and prefill work before the adapter commits the step.
+- The scheduler processes decoding before the oldest eligible prefill, preserving FIFO admission and the 90-second replay deadline.
+- `Wide` captures repeated prefill shapes and avoids unnecessarily varying cache layouts.
+- `Expanded` prepares key and value tensors for reuse during optimized decode instead of repeating native dynamic-cache work.
+- The pieces ablation keeps the scheduling policy while replacing Expanded decode with native attention under a dynamic cache.
+- Exact emitted IDs are checked independently against the saved public oracle.
 
-v0.2.0 introduced a four-decode oldest-first cap and 128-token prefill. v0.2.5 developed the more complete Two Clocks implementation and reached an estimated public score of 50/70: exactness 30/30 and Burst 20/20, with Pressure 0/20. The v0.3.0 run is the first archived release here that combined exactness with strong measured gains in both public workload families.
+The implementation entry point is [submission.py](submission.py). Replay behavior is in [replay.py](replay.py), and saved-run auditing is in [audit.py](audit.py).
 
-## What v0.3.0 implements
+## Research path
 
-- Target-only FIFO and ablation variants for controlled comparison.
-- A judged `optimized` adapter through [`submission.py`](submission.py).
-- Batched decode, prefix reuse, KV-cache pooling, exactness guards, and telemetry.
-- Public-practice replay, T4 setup, profiler evidence, and result validation.
-- Burst and Streaming Pressure trial artifacts under [`results/`](results/) and [`evidence/`](evidence/).
+The C10-C13 investigations narrowed v0.4 from broad experiments to one frozen candidate:
+
+- C10-C11 established exact scheduling, segmented prefill, lookup behavior and selective decode candidates.
+- C12 showed that pausing any prefill chunk could reduce Pressure gaps while increasing some Burst trade-offs.
+- C13 froze the ANY + WIDE + Expanded arrangement after repeated qualification checks.
+- Across 68 qualification cases and 81 timed repetitions, the frozen adapter reproduced exact IDs and passed timing guards on all measured public workloads.
+- Seven stress workloads exposed a remaining generalization split: four improve strongly, while Sparse and Opaque did not clear the 2x threshold.
+
+See [C12 findings](Investigations/competetion/findings/C12-findings.md) and [C13 findings](Investigations/competetion/findings/C13-findings.md) for the decisions and limitations.
 
 ## Best next research directions
 
-1. **Reduce v0.3 peak memory.** Burst peak reached 5,435.9 MiB and Pressure 4,949.8 MiB. Investigate smaller scratch pools, cache reclamation, and compact decode occupancy.
-2. **Improve the Pressure score.** The largest remaining public-workload gain is likely scheduler stability for steady streams, rather than faster individual forwards.
-3. **Calibrate KV drift guards.** Characterize drift by prompt shape and decode position; retain exact fallback coverage without overpaying for rebuilds.
-4. **Make prefix reuse more selective.** Measure prefix-trie hit quality, pinning cost, and eviction pressure across irregular arrivals.
-5. **Test private-style workloads.** Vary prompt lengths, shared prefixes, output budgets, and release offsets beyond the public practice traces.
-6. **Separate optimization cost from guard cost.** Profile batched decode, prefix matching, KV writes, exact rebuilds, and host transfers independently.
+1. **Recover memory headroom.** v0.4 reached 5.44 GiB on Burst and 4.95 GiB on Pressure. Test tighter Expanded cache allocation and shorter captured strides.
+2. **Generalize pauses.** Verify when an interruptible prefill benefits Sparse, Opaque, short prompts and isolated arrivals without hurting Burst TTFT.
+3. **Improve prefix reuse.** Test terminal reuse and trie hit quality on duplicate-heavy workloads; weak hits add little benefit.
+4. **Characterize hardware geometry.** Preserve qualified KV allocation and projection strides across T4 kernels because width-shape changes can alter FP16 values.
+5. **Test additional private-style traces.** Expand 768-token prompts, pressure triggers, irregular releases, repeated prefixes and 12-64 token output budgets.
+6. **Separate total cost.** Profile scheduling, prefill, decode, KV writes, host callbacks and exact guard fallback independently before adding a larger mechanism.
 
-## Validate and reproduce
+## Reproduce and audit
 
-CPU and package setup:
-
-```bash
-python -m pip install -r requirements-dev-cpu.txt
-pytest -q
-```
-
-The one-T4 run:
+Run the T4 practice pipeline:
 
 ```bash
 python benchmark/setup_t4.py
-python benchmark/run_practice.py --out results/practice.json
-python benchmark/validate_results.py results/practice.json --require-t4 --summary
+python practice.py
+python audit.py results/practice.json
 ```
 
-For CPU-only smoke tests:
+The saved run is reproduced with:
 
 ```bash
-python benchmark/live_check.py --smoke-cpu
+python audit.py results/practice.json
+```
+
+Tiny CPU tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Additional checks:
+
+```bash
+python canary.py
+python practice.py --mini
+python practice.py --stress
 ```
 
 ## Repository map
 
 ```text
-two_clocks/   engine, scheduler, KV pool, prefix cache, guard and telemetry
-benchmark/    replay, metrics, calibration, practice runner and validation
-submission.py judged make_engine adapter
-results/      raw public-practice artifacts
-evidence/     v0.3 T4 benchmark and profiler evidence
-doc/          design, roadmap and interview preparation
+submission.py                         judged make_engine adapter
+replay.py                             reference replay and FIFO baseline
+practice.py                           T4 practice runner
+audit.py                             offline evidence auditor
+Investigations/                      MLP and competition experiments
+Investigations/competetion/findings/  experiment decisions and conclusions
+results/practice.json                 saved public T4 practice run
+results/practice_evidence/            per-trial traces and independent oracle
+public-oracle.json                    public canary output
 ```
 
-## Important limitations
+## Limitations
 
-- The v0.3 evidence is from public practice workloads, not private judging traces.
-- Profile timings include profiler overhead and are diagnostic, not benchmark scores.
-- Memory headroom and thermal behavior should be measured across repeated full-run trials.
-- Report performance only on the stated T4/PyTorch/Transformers revision.
+- Saved public evidence does not establish private-suite performance.
+- Local stress workloads show both gains and regressions across different traffic shapes.
+- Memory measurements are allocation-heavy and should be repeated with locked T4 clocks.
+- Profile and callback timing should not be mixed with other GPU or runtime versions.
