@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+          if [ -f requirements-dev-cpu.txt ]; then
+            python -m pip install -r requirements-dev-cpu.txt
+          elif [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          elif [ -f requirements.txt ] && [ -s requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
+          if [ -f kit/benchmark/requirements.txt ]; then
+            python -m pip install -r kit/benchmark/requirements.txt
+          elif [ -f benchmark/requirements.txt ]; then
+            python -m pip install -r benchmark/requirements.txt
+          fi
+
+      - name: Run tests
+        run: python -m pytest tests -q
