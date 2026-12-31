@@ -1,4 +1,11 @@
-# FLUX v0.4.11
+<div align="center">
+  <img src="assets/flux-logo.png" alt="FLUX logo" width="600" />
+  <h1>FLUX — Adaptive Inference Engine</h1>
+  <hr />
+  <p><strong>Exploring latency-aware scheduling and inference-path optimization for local LLM inference.</strong></p>
+</div>
+
+## v0.4.11
 
 A graph-assisted, stock-shaped Two Clocks implementation for greedy Qwen2.5-1.5B inference on one NVIDIA T4.
 
