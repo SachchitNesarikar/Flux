@@ -11,7 +11,8 @@ class InferenceEngine:
 
     Each step:
       1. Enqueue newly released requests and admit FIFO up to max_active.
-      2. Advance every already-decoding active request by one token, in admission order.
+      2. Advance already-decoding requests by one token, in admission order
+         (at most max_decodes_per_step of them, if set).
       3. Advance exactly one prefill chunk for the oldest active prefill request.
 
     A completed prompt's final prefill logits produce its first generated token.
@@ -19,12 +20,17 @@ class InferenceEngine:
     """
 
     def __init__(self, target, device: str, max_active: int = 8,
-                 prefill_chunk_size: int = 128, eos_id: int | None = None):
+                 prefill_chunk_size: int = 128, eos_id: int | None = None,
+                 max_decodes_per_step: int | None = None):
         if prefill_chunk_size <= 0:
             raise ValueError("prefill_chunk_size must be positive")
         max_active = int(max_active)
         if not 1 <= max_active <= 8:
             raise ValueError("max_active must be in [1, 8]")
+        if max_decodes_per_step is not None and max_decodes_per_step < 1:
+            raise ValueError("max_decodes_per_step must be positive")
+        self.max_decodes_per_step = max_decodes_per_step
+        self.last_token_logits_only = False
         self.target = target
         self.device = device
         self.max_active = max_active
@@ -47,6 +53,7 @@ class InferenceEngine:
             cache_position, cache_position + len(input_ids),
             dtype=torch.long, device=self.device,
         ).unsqueeze(0)
+        logits_options = {"logits_to_keep": 1} if self.last_token_logits_only else {}
         with torch.inference_mode():
             outputs = self.target(
                 input_ids=ids,
@@ -54,6 +61,7 @@ class InferenceEngine:
                 use_cache=True,
                 cache_position=positions[0],
                 position_ids=positions,
+                **logits_options,
             )
         return outputs.logits[0, -1], outputs.past_key_values
 
@@ -92,6 +100,9 @@ class InferenceEngine:
         while self.pending and len(self.active) < self.max_active:
             self.active.append(self.pending.popleft())
 
+    def _prefill_forward(self, input_ids, past_key_values, cache_position, final):
+        return self._forward(input_ids, past_key_values, cache_position)
+
     def step(self, arrivals: list[dict], emit: Callable[[str, int], None]) -> None:
         for request in arrivals:
             state = RequestState.from_request(request)
@@ -103,9 +114,10 @@ class InferenceEngine:
         self._admit()
 
         # Decode all requests that were already in decode phase at step entry.
-        for state in list(self.active):
-            if state.completed or state.phase != "decode":
-                continue
+        # self.active is in admission order, so a cap favours the oldest streams;
+        # younger ones wait until an older stream finishes.
+        decoding = [s for s in self.active if s.phase == "decode"]
+        for state in decoding[:self.max_decodes_per_step]:
             token_to_feed = state.generated[-1]
             logits, cache = self._forward(
                 [token_to_feed], state.past_key_values, state.cache_length
@@ -123,8 +135,9 @@ class InferenceEngine:
             start = prefill_state.prompt_cursor
             end = min(start + self.prefill_chunk_size, len(prefill_state.prompt_ids))
             chunk = prefill_state.prompt_ids[start:end]
-            logits, cache = self._forward(
-                chunk, prefill_state.past_key_values, prefill_state.cache_length
+            logits, cache = self._prefill_forward(
+                chunk, prefill_state.past_key_values, prefill_state.cache_length,
+                end == len(prefill_state.prompt_ids),
             )
             prefill_state.past_key_values = cache
             prefill_state.cache_length += len(chunk)

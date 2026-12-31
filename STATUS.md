@@ -1,3 +1,16 @@
+# FLUX v0.1.3
+
+- Candidate: skip the unused vocabulary projection on non-final prefill chunks.
+- Ablation: capped decoding with final-position-only output projection.
+- Baseline: uncapped FIFO.
+- T4 correctness, latency and memory have not yet been validated for v0.1.3.
+- The bundled artifacts and the v0.1.0 section below are historical.
+
+# Earlier capped-decode implementation note
+
+- Optimized variant: decode cap of 4 (oldest first), 128-token prefill.
+- Not yet run on a T4: latency and exactness on the real model are unverified.
+
 # FLUX v0.1.0 — implementation and evidence status
 
 ## Release identity

@@ -8,7 +8,9 @@ from types import SimpleNamespace
 from benchmark.driver import replay
 from benchmark.metrics import request_metrics
 from benchmark.oracle import generate_oracle
+from policies.capped_decode import MAX_DECODES_PER_STEP
 from policies.fifo import build_baseline
+from policies.skip_intermediate_logits import build_skip_intermediate_logits
 from submission import make_engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,25 +54,20 @@ def load_model():
     }
 
 
-def make_variant(context, variant: str, optimized_chunk_size: int):
+def make_variant(context, variant: str, max_decodes: int):
     if variant == "baseline":
         return build_baseline(context)
-    if variant == "optimized":
-        return make_engine(context, "optimized") if optimized_chunk_size == 64 else make_engine_with_chunk(context, optimized_chunk_size)
-    if variant == "ablation":
-        return make_engine(context, "ablation")
+    if variant == "optimized" and max_decodes != MAX_DECODES_PER_STEP:
+        return build_skip_intermediate_logits(context, max_decodes)
+    if variant in ("optimized", "ablation"):
+        return make_engine(context, variant)
     raise ValueError(variant)
 
 
-def make_engine_with_chunk(context, chunk_size: int):
-    from policies.chunked_fifo import build_chunked_fifo
-    return build_chunked_fifo(context, chunk_size=chunk_size)
-
-
 def warmup(target, device: str, max_active: int, eos_id: int, variant: str,
-           optimized_chunk_size: int):
+           max_decodes: int):
     context = SimpleNamespace(target=target, device=device, max_active=max_active, eos_id=eos_id)
-    engine = make_variant(context, variant, optimized_chunk_size)
+    engine = make_variant(context, variant, max_decodes)
     warmup_requests = [
         {"request_id": "warmup-a", "arrival_ms": 0.0, "prompt_ids": [17] * 32, "output_tokens": 3},
         {"request_id": "warmup-b", "arrival_ms": 0.0, "prompt_ids": [21] * 160, "output_tokens": 3},
@@ -86,7 +83,7 @@ def warmup(target, device: str, max_active: int, eos_id: int, variant: str,
 
 
 def run_one(target, workload: str, fixture: list[dict],
-            variant: str, optimized_chunk_size: int):
+            variant: str, max_decodes: int):
     import torch
 
     max_active = 8
@@ -94,11 +91,11 @@ def run_one(target, workload: str, fixture: list[dict],
     context = SimpleNamespace(target=target, device="cuda", max_active=max_active, eos_id=eos_id)
 
     # Required fixed warmup is performed separately for each variant/workload run.
-    warmup(target, "cuda", max_active, eos_id, variant, optimized_chunk_size)
+    warmup(target, "cuda", max_active, eos_id, variant, max_decodes)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
 
-    engine = make_variant(context, variant, optimized_chunk_size)
+    engine = make_variant(context, variant, max_decodes)
     steady_ids = {str(r["request_id"]) for r in fixture if r.get("steady", False)}
     records, replay_meta = replay(engine, fixture, workload, steady_ids, deadline_seconds=90.0)
     torch.cuda.synchronize()
@@ -164,7 +161,7 @@ def run(args):
             for trial in range(args.trials):
                 records, metrics = run_one(
                     target, workload, fixture, variant,
-                    args.optimized_chunk_size,
+                    args.max_decodes,
                 )
                 fraction, checks = exact_fraction(records, oracle)
                 raw_trial = {"peak_allocated_mib": metrics["peak_allocated_mib"]}
@@ -204,12 +201,12 @@ def main():
     parser.add_argument("--workload", choices=["all", "burst", "pressure"], default="all")
     parser.add_argument("--variant", choices=["all", *VARIANTS], default="all")
     parser.add_argument("--trials", type=int, default=3)
-    parser.add_argument("--optimized-chunk-size", type=int, default=64)
+    parser.add_argument("--max-decodes", type=int, default=MAX_DECODES_PER_STEP)
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be >= 1")
-    if args.optimized_chunk_size < 1:
-        parser.error("--optimized-chunk-size must be >= 1")
+    if args.max_decodes < 1:
+        parser.error("--max-decodes must be >= 1")
     # The required full report run must use baseline -> optimized -> ablation ordering.
     if args.variant not in ("all", "baseline") and args.variant != "optimized":
         print("Note: correctness comparisons require a baseline trial from the same run.")

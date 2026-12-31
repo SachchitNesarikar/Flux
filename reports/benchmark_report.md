@@ -1,5 +1,7 @@
 # Public benchmark report
 
+> Historical v0.1.0 run: these numbers do not measure v0.1.3 or its capped-decode ablation.
+
 > Automatically generated from measured run artifacts. Do not hand-edit metric values.
 > The report is valid only for the environment and commit recorded alongside the results.
 
