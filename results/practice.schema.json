@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Drafts on Two Clocks public practice results",
+  "type": "object",
+  "required": ["environment", "workloads"],
+  "properties": {
+    "environment": {
+      "type": "object",
+      "required": ["gpu", "torch", "transformers", "target_revision"],
+      "properties": {
+        "gpu": {"type": "string"},
+        "torch": {"type": "string"},
+        "transformers": {"type": "string"},
+        "target_revision": {"type": "string"}
+      }
+    },
+    "workloads": {
+      "type": "object",
+      "required": ["burst", "pressure"],
+      "properties": {
+        "burst": {"$ref": "#/$defs/workload"},
+        "pressure": {"$ref": "#/$defs/workload"}
+      }
+    }
+  },
+  "$defs": {
+    "requestRecord": {
+      "type": "object",
+      "required": ["token_ids", "scheduled_arrival_ms", "commit_ms"],
+      "properties": {
+        "token_ids": {"type": "array", "items": {"type": "integer"}},
+        "scheduled_arrival_ms": {"type": "number"},
+        "commit_ms": {"type": "array", "items": {"type": "number"}}
+      }
+    },
+    "trial": {
+      "type": "object",
+      "required": ["peak_allocated_mib"],
+      "properties": {
+        "peak_allocated_mib": {"type": "number"}
+      },
+      "patternProperties": {
+        "^(?!peak_allocated_mib$).+$": {"$ref": "#/$defs/requestRecord"}
+      }
+    },
+    "variant": {
+      "type": "object",
+      "required": ["trials"],
+      "properties": {
+        "trials": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/trial"}}
+      }
+    },
+    "workload": {
+      "type": "object",
+      "required": ["baseline", "optimized", "ablation"],
+      "properties": {
+        "baseline": {"$ref": "#/$defs/variant"},
+        "optimized": {"$ref": "#/$defs/variant"},
+        "ablation": {"$ref": "#/$defs/variant"}
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "project": "FLUX",
+  "project_full_name": "FLUX Adaptive Inference Engine",
+  "version": "0.1.0",
+  "release_label": "v0.1.0",
+  "release_type": "experimental_baseline",
+  "status": "release_candidate_pending_git_tag",
+  "description": "Initial measured T4 baseline and fixed-chunk candidate comparison. This is not an adaptive scheduler release.",
+  "benchmark_artifacts": {
+    "raw": "results/practice.json",
+    "processed": "results/processed/trial_summary.json",
+    "report": "reports/benchmark_report.md",
+    "plots": "results/plots/"
+  },
+  "environment": {
+    "gpu": "Tesla T4",
+    "torch": "2.12.0+cu126",
+    "transformers": "5.15.1",
+    "target_revision": "8faed761d45a263340a0528343f099c05c9a4323"
+  },
+  "coverage": {
+    "workloads": [
+      "burst",
+      "pressure"
+    ],
+    "variants": [
+      "baseline",
+      "optimized",
+      "ablation"
+    ],
+    "trials_per_workload_variant": 3,
+    "total_measured_trials": 18,
+    "test_suite": "36 passed in 1.84s (reported in the Colab console output; test log not included in this results archive)"
+  },
+  "validation": {
+    "practice_json_parses": true,
+    "trial_summary_json_parses": true,
+    "all_expected_workload_variant_trial_groups_present": true,
+    "baseline_and_ablation_all_trials_exact": true,
+    "optimized_burst_all_trials_exact": true,
+    "optimized_pressure_exact_request_fraction": 0.9166666666666666,
+    "known_issue": "The optimized variant is not correctness-clean on Streaming Pressure: 11/12 requests exact in each of three trials."
+  },
+  "provenance": {
+    "source": "User-provided Colab run output and uploaded flux-t4-results.zip",
+    "software_git_commit": null,
+    "git_tag_created": false,
+    "note": "v0.1.0 is the intended project release designation for these baseline artifacts. A Git tag cannot be bound until the source tree is committed."
+  }
+}

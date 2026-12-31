@@ -1,0 +1,203 @@
+```
+Using uploaded file: ved_measure (2).py 
+Repository: /content/ved-benchmark-1n1c28f4/repo
+
+Running: format
+Validated adapter SHA-256: 76f8ea276b0b6f2a2019a25bc3681c9c29eafbba9b1b4a437ba090c083950a4c
+burst        baseline   1.000x   eligible=True   primary=9271.82 ms
+burst        optimized  2.229x   eligible=True   primary=4159.13 ms
+burst        ablation   2.055x   eligible=True   primary=4512.25 ms
+pressure     baseline   1.000x   eligible=True   primary=437.17 ms
+pressure     optimized  3.406x   eligible=True   primary=128.34 ms
+pressure     ablation   3.105x   eligible=True   primary=140.80 ms
+
+--- Audited per-trial results ---
+[burst] baseline trial 1/3: exact=1.000, p95_ttft=8771.189 ms, makespan=12835.613 ms, peak=3071.3 MiB
+[burst] baseline trial 2/3: exact=1.000, p95_ttft=9271.817 ms, makespan=13014.466 ms, peak=3071.3 MiB
+[burst] baseline trial 3/3: exact=1.000, p95_ttft=9387.593 ms, makespan=13075.990 ms, peak=3071.3 MiB
+[burst] optimized trial 1/3: exact=1.000, p95_ttft=4168.549 ms, makespan=6038.021 ms, peak=5435.9 MiB
+[burst] optimized trial 2/3: exact=1.000, p95_ttft=4142.496 ms, makespan=6000.807 ms, peak=5435.9 MiB
+[burst] optimized trial 3/3: exact=1.000, p95_ttft=4159.127 ms, makespan=6032.680 ms, peak=5435.9 MiB
+[burst] ablation trial 1/3: exact=1.000, p95_ttft=4512.252 ms, makespan=6527.584 ms, peak=3346.5 MiB
+[burst] ablation trial 2/3: exact=1.000, p95_ttft=4452.675 ms, makespan=6444.745 ms, peak=3346.5 MiB
+[burst] ablation trial 3/3: exact=1.000, p95_ttft=4555.656 ms, makespan=6563.057 ms, peak=3346.5 MiB
+[pressure] baseline trial 1/3: exact=1.000, p95_ttft=13644.338 ms, p95_worst_gap=569.742 ms, makespan=15206.980 ms, peak=3084.7 MiB
+[pressure] baseline trial 2/3: exact=1.000, p95_ttft=13595.036 ms, p95_worst_gap=406.215 ms, makespan=15132.956 ms, peak=3084.7 MiB
+[pressure] baseline trial 3/3: exact=1.000, p95_ttft=13797.591 ms, p95_worst_gap=437.172 ms, makespan=15316.505 ms, peak=3084.7 MiB
+[pressure] optimized trial 1/3: exact=1.000, p95_ttft=6222.378 ms, p95_worst_gap=129.766 ms, makespan=7432.416 ms, peak=4949.8 MiB
+[pressure] optimized trial 2/3: exact=1.000, p95_ttft=6160.153 ms, p95_worst_gap=128.338 ms, makespan=7372.561 ms, peak=4949.8 MiB
+[pressure] optimized trial 3/3: exact=1.000, p95_ttft=6151.771 ms, p95_worst_gap=128.023 ms, makespan=7357.006 ms, peak=4949.8 MiB
+[pressure] ablation trial 1/3: exact=1.000, p95_ttft=6723.542 ms, p95_worst_gap=150.675 ms, makespan=8059.713 ms, peak=3603.6 MiB
+[pressure] ablation trial 2/3: exact=1.000, p95_ttft=6662.092 ms, p95_worst_gap=140.797 ms, makespan=7992.542 ms, peak=3603.6 MiB
+[pressure] ablation trial 3/3: exact=1.000, p95_ttft=6604.534 ms, p95_worst_gap=139.959 ms, makespan=7931.448 ms, peak=3603.6 MiB
+
+Running: profile --workload burst
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:51,  1.46it/s]
+Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 108.36it/s]
+Loading weights:  29%|██▉       | 98/338 [00:00<00:01, 137.14it/s]
+Loading weights:  37%|███▋      | 126/338 [00:01<00:01, 135.20it/s]
+Loading weights:  44%|████▍     | 148/338 [00:01<00:01, 142.53it/s]
+Loading weights:  50%|████▉     | 168/338 [00:01<00:01, 151.76it/s]
+Loading weights:  56%|█████▌    | 188/338 [00:01<00:01, 145.68it/s]
+Loading weights:  61%|██████    | 207/338 [00:01<00:00, 152.29it/s]
+Loading weights:  67%|██████▋   | 225/338 [00:01<00:00, 145.68it/s]
+Loading weights:  72%|███████▏  | 243/338 [00:01<00:00, 149.17it/s]
+Loading weights:  77%|███████▋  | 259/338 [00:02<00:00, 144.59it/s]
+Loading weights:  83%|████████▎ | 279/338 [00:02<00:00, 155.17it/s]
+Loading weights:  88%|████████▊ | 296/338 [00:02<00:00, 147.97it/s]
+Loading weights:  93%|█████████▎| 315/338 [00:02<00:00, 153.51it/s]
+Loading weights:  98%|█████████▊| 331/338 [00:02<00:00, 152.56it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 135.20it/s]
+
+--- BURST PROFILE ---
+Four sampled steps after eight wait steps; profiler overhead makes timings non-benchmark data.
+/usr/local/lib/python3.13/dist-packages/torch/profiler/profiler.py:272: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+USDT:2026-12-29 07:09:51 11263:11263 ActivityProfilerController.cpp:415] profiler_start
+USDT:2026-12-29 07:09:52 11263:11263 ActivityProfilerController.cpp:455] profiler_stop
+
+--- CPU operations ---
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                  cudaStreamSynchronize        36.15%     185.479ms        36.15%     185.479ms       3.946ms       0.000us         0.00%       0.000us       0.000us            47  
+                                          ProfilerStep*        13.39%      68.691ms        99.99%     512.987ms     128.247ms       0.000us         0.00%      32.785ms       8.196ms             4  
+                                        cudaGraphLaunch        13.28%      68.130ms        13.69%      70.228ms     100.902us     115.422us         0.03%     115.422us       0.166us           696  
+                                       cudaLaunchKernel         7.85%      40.269ms         7.85%      40.269ms       8.362us       0.000us         0.00%       0.000us       0.000us          4816  
+                                              aten::bmm         7.01%      35.946ms         9.47%      48.581ms      36.093us      18.057ms         4.04%      18.062ms      13.419us          1346  
+                                            aten::copy_         4.65%      23.881ms         9.05%      46.420ms      20.183us       6.095ms         1.36%       6.095ms       2.650us          2300  
+                                         aten::_softmax         1.67%       8.559ms         2.60%      13.336ms      19.845us       2.669ms         0.60%       2.669ms       3.972us           672  
+                                            aten::slice         1.57%       8.041ms         2.03%      10.428ms       5.477us       0.000us         0.00%       0.000us       0.000us          1904  
+                                    aten::empty_strided         1.10%       5.654ms         1.10%       5.654ms       7.439us       0.000us         0.00%       0.000us       0.000us           760  
+                                        cudaMemcpyAsync         1.09%       5.578ms         1.09%       5.578ms      15.712us       0.000us         0.00%       0.000us       0.000us           355  
+                                       aten::as_strided         0.92%       4.724ms         0.92%       4.724ms       0.909us       0.000us         0.00%       0.000us       0.000us          5199  
+                                           aten::select         0.90%       4.639ms         1.15%       5.908ms       2.929us       0.000us         0.00%       0.000us       0.000us          2017  
+                                           Unrecognized         0.81%       4.152ms         0.81%       4.152ms       2.076ms       0.000us         0.00%       0.000us       0.000us             2  
+                                            aten::empty         0.67%       3.443ms         0.80%       4.111ms       6.967us       0.000us         0.00%       0.000us       0.000us           590  
+                                              aten::mul         0.65%       3.358ms         0.95%       4.875ms      28.016us     440.281us         0.10%     440.281us       2.530us           174  
+                                             aten::view         0.65%       3.310ms         0.65%       3.310ms       3.248us       0.000us         0.00%       0.000us       0.000us          1019  
+                                           aten::unbind         0.54%       2.779ms         0.96%       4.929ms       8.002us       0.000us         0.00%       0.000us       0.000us           616  
+               aten::_scaled_dot_product_attention_math         0.54%       2.745ms         8.58%      44.027ms     786.198us       0.000us         0.00%       7.480ms     133.568us            56  
+                                              aten::cat         0.53%       2.704ms         0.85%       4.350ms      25.588us     629.105us         0.14%     629.105us       3.701us           170  
+                                        aten::transpose         0.49%       2.511ms         0.59%       3.009ms       4.116us       0.000us         0.00%       0.000us       0.000us           731  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 513.062ms
+Self CUDA time total: 446.560ms
+
+--- GPU operations ---
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                          ProfilerStep*         0.00%       0.000us         0.00%       0.000us       0.000us     512.366ms       114.74%     512.366ms     128.091ms             4  
+void gemv2T_kernel_val<int, int, __half, __half, __h...         0.00%       0.000us         0.00%       0.000us       0.000us     157.141ms        35.19%     157.141ms      85.033us          1848  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us      78.045ms        17.48%      78.045ms      42.232us          1848  
+std::enable_if<true, void>::type internal::gemvx::ke...         0.00%       0.000us         0.00%       0.000us       0.000us      49.398ms        11.06%      49.398ms       2.245ms            22  
+         turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn         0.00%       0.000us         0.00%       0.000us       0.000us      20.961ms         4.69%      20.961ms     185.494us           113  
+                                              aten::bmm         7.01%      35.946ms         9.47%      48.581ms      36.093us      18.057ms         4.04%      18.062ms      13.419us          1346  
+void gemv2T_kernel_val<int, int, __half, __half, __h...         0.00%       0.000us         0.00%       0.000us       0.000us      14.801ms         3.31%      14.801ms      24.028us           616  
+void at::native::unrolled_elementwise_kernel<at::nat...         0.00%       0.000us         0.00%       0.000us       0.000us      13.654ms         3.06%      13.654ms       3.880us          3519  
+         turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn         0.00%       0.000us         0.00%       0.000us       0.000us      12.879ms         2.88%      12.879ms     114.988us           112  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      10.795ms         2.42%      10.795ms       3.854us          2801  
+void at::native::reduce_kernel<512, 1, at::native::R...         0.00%       0.000us         0.00%       0.000us       0.000us       8.398ms         1.88%       8.398ms       6.144us          1367  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       7.376ms         1.65%       7.376ms      11.974us           616  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       7.142ms         1.60%       7.142ms      11.595us           616  
+void at::native::(anonymous namespace)::CatArrayBatc...         0.00%       0.000us         0.00%       0.000us       0.000us       6.284ms         1.41%       6.284ms       4.316us          1456  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.211ms         1.39%       6.211ms       2.411us          2576  
+                                            aten::copy_         4.65%      23.881ms         9.05%      46.420ms      20.183us       6.095ms         1.36%       6.095ms       2.650us          2300  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.052ms         1.36%       6.052ms       3.142us          1926  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       4.621ms         1.03%       4.621ms       2.156us          2143  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       4.492ms         1.01%       4.492ms       3.342us          1344  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       4.442ms         0.99%       4.442ms       3.250us          1367  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 513.062ms
+Self CUDA time total: 446.560ms
+
+Profiled output matches the saved public oracle. Use practice.py for latency and memory scores.
+
+Running: profile --workload pressure
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:34,  1.57it/s]
+Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 114.72it/s]
+Loading weights:  29%|██▊       | 97/338 [00:00<00:01, 142.13it/s]
+Loading weights:  37%|███▋      | 125/338 [00:01<00:01, 135.03it/s]
+Loading weights:  43%|████▎     | 147/338 [00:01<00:01, 149.04it/s]
+Loading weights:  50%|████▉     | 168/338 [00:01<00:01, 152.13it/s]
+Loading weights:  56%|█████▌    | 188/338 [00:01<00:01, 148.33it/s]
+Loading weights:  61%|██████    | 207/338 [00:01<00:00, 154.21it/s]
+Loading weights:  67%|██████▋   | 225/338 [00:01<00:00, 156.48it/s]
+Loading weights:  72%|███████▏  | 243/338 [00:01<00:00, 159.47it/s]
+Loading weights:  77%|███████▋  | 261/338 [00:01<00:00, 153.86it/s]
+Loading weights:  83%|████████▎ | 279/338 [00:02<00:00, 157.82it/s]
+Loading weights:  88%|████████▊ | 296/338 [00:02<00:00, 157.29it/s]
+Loading weights:  93%|█████████▎| 315/338 [00:02<00:00, 162.72it/s]
+Loading weights:  98%|█████████▊| 332/338 [00:02<00:00, 149.69it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 139.16it/s]
+
+--- PRESSURE PROFILE ---
+Four sampled steps after eight wait steps; profiler overhead makes timings non-benchmark data.
+/usr/local/lib/python3.13/dist-packages/torch/profiler/profiler.py:272: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+USDT:2026-12-29 07:10:44 11515:11515 ActivityProfilerController.cpp:415] profiler_start
+USDT:2026-12-29 07:10:45 11515:11515 ActivityProfilerController.cpp:455] profiler_stop
+
+--- CPU operations ---
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                  cudaStreamSynchronize        34.59%     166.048ms        34.59%     166.048ms       3.954ms       0.000us         0.00%       0.000us       0.000us            42  
+                                          ProfilerStep*        14.40%      69.152ms        99.02%     475.344ms     118.836ms       0.000us         0.00%      29.388ms       7.347ms             4  
+                                        cudaGraphLaunch        13.95%      66.970ms        14.90%      71.543ms     114.652us     113.309us         0.03%     113.309us       0.182us           624  
+                                       cudaLaunchKernel         7.40%      35.520ms         7.40%      35.520ms       9.073us       0.000us         0.00%       0.000us       0.000us          3915  
+                                              aten::bmm         6.93%      33.259ms         9.34%      44.821ms      39.912us      11.729ms         2.77%      11.736ms      10.451us          1123  
+                                            aten::copy_         4.56%      21.892ms        10.77%      51.701ms      28.114us       6.941ms         1.64%       6.941ms       3.775us          1839  
+                                         aten::_softmax         1.72%       8.241ms         2.65%      12.720ms      22.715us       1.878ms         0.44%       1.878ms       3.353us           560  
+                                            aten::slice         1.66%       7.960ms         2.13%      10.214ms       6.289us       0.000us         0.00%       0.000us       0.000us          1624  
+                                        cudaMemcpyAsync         1.10%       5.295ms         1.10%       5.295ms      15.758us       0.000us         0.00%       0.000us       0.000us           336  
+                                  cudaDeviceSynchronize         0.98%       4.720ms         0.98%       4.720ms       4.720ms       0.000us         0.00%       0.000us       0.000us             1  
+                                           Unrecognized         0.95%       4.573ms         0.95%       4.573ms       2.286ms       0.000us         0.00%       0.000us       0.000us             2  
+                                       aten::as_strided         0.95%       4.564ms         0.95%       4.564ms       0.982us       0.000us         0.00%       0.000us       0.000us          4645  
+                                           aten::select         0.95%       4.559ms         1.21%       5.802ms       3.451us       0.000us         0.00%       0.000us       0.000us          1681  
+                                            aten::empty         0.81%       3.907ms         0.92%       4.434ms       6.379us       0.000us         0.00%       0.000us       0.000us           695  
+                                    aten::empty_strided         0.76%       3.655ms         0.76%       3.655ms       7.599us       0.000us         0.00%       0.000us       0.000us           481  
+                                              aten::cat         0.62%       2.953ms         1.04%       4.978ms      29.109us       1.109ms         0.26%       1.109ms       6.485us           171  
+                                             aten::view         0.61%       2.947ms         0.61%       2.947ms       3.750us       0.000us         0.00%       0.000us       0.000us           786  
+                                           aten::unbind         0.53%       2.550ms         1.00%       4.806ms       9.034us       0.000us         0.00%       0.000us       0.000us           532  
+                                        aten::transpose         0.52%       2.501ms         0.63%       3.005ms       3.747us       0.000us         0.00%       0.000us       0.000us           802  
+                                           aten::narrow         0.40%       1.927ms         1.42%       6.820ms      12.820us       0.000us         0.00%       0.000us       0.000us           532  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 480.063ms
+Self CUDA time total: 423.714ms
+
+--- GPU operations ---
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                          ProfilerStep*         0.00%       0.000us         0.00%       0.000us       0.000us     468.514ms       110.57%     468.514ms     117.129ms             4  
+void gemv2T_kernel_val<int, int, __half, __half, __h...         0.00%       0.000us         0.00%       0.000us       0.000us     136.450ms        32.20%     136.450ms      85.495us          1596  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us      68.231ms        16.10%      68.231ms      42.751us          1596  
+std::enable_if<true, void>::type internal::gemvx::ke...         0.00%       0.000us         0.00%       0.000us       0.000us      42.789ms        10.10%      42.789ms       2.252ms            19  
+         turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn         0.00%       0.000us         0.00%       0.000us       0.000us      29.350ms         6.93%      29.350ms     180.062us           163  
+         turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn         0.00%       0.000us         0.00%       0.000us       0.000us      19.110ms         4.51%      19.110ms     118.695us           161  
+void gemv2T_kernel_val<int, int, __half, __half, __h...         0.00%       0.000us         0.00%       0.000us       0.000us      13.037ms         3.08%      13.037ms      24.505us           532  
+void at::native::unrolled_elementwise_kernel<at::nat...         0.00%       0.000us         0.00%       0.000us       0.000us      13.031ms         3.08%      13.031ms       4.338us          3004  
+                                              aten::bmm         6.93%      33.259ms         9.34%      44.821ms      39.912us      11.729ms         2.77%      11.736ms      10.451us          1123  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      11.266ms         2.66%      11.266ms       4.308us          2615  
+void at::native::reduce_kernel<512, 1, at::native::R...         0.00%       0.000us         0.00%       0.000us       0.000us       8.413ms         1.99%       8.413ms       6.752us          1246  
+void at::native::(anonymous namespace)::CatArrayBatc...         0.00%       0.000us         0.00%       0.000us       0.000us       7.059ms         1.67%       7.059ms       5.093us          1386  
+                                            aten::copy_         4.56%      21.892ms        10.77%      51.701ms      28.114us       6.941ms         1.64%       6.941ms       3.775us          1839  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.366ms         1.50%       6.366ms       3.754us          1696  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.051ms         1.43%       6.051ms       2.642us          2290  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       4.956ms         1.17%       4.956ms       9.316us           532  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       4.883ms         1.15%       4.883ms       9.178us           532  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       4.538ms         1.07%       4.538ms       3.642us          1246  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       4.456ms         1.05%       4.456ms       3.634us          1226  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       4.446ms         1.05%       4.446ms       2.367us          1878  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 480.063ms
+Self CUDA time total: 423.714ms
+
+Profiled output matches the saved public oracle. Use practice.py for latency and memory scores.
+```
