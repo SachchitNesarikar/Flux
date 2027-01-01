@@ -1,6 +1,6 @@
 # Drafts on Two Clocks · Participant kit
 
-Start with the [participant problem statement](problem-statement.pdf) and the [scoring rules](evaluation.pdf). The [public workload](public-workloads.json) defines the prompts and arrivals. The [Colab notebook](colab.ipynb) prepares tokenized inputs and checks the T4 setup. Start your adapter from [submission.py](submission.py) and check the worked [synthetic token example](adapter-canary.json).
+The participant problem statement and scoring PDFs are not included in this checkout. The maintainer needs to provide the original documents with redistribution permission, or verify authoritative source links, before the kit can link to them. The [public workload](public-workloads.json) defines the prompts and arrivals. This participant/competition notebook prepares tokenized inputs and checks the T4 setup; it is separate from the root FLUX public benchmark notebook. Start your adapter from [submission.py](submission.py) and check the worked [synthetic token example](adapter-canary.json).
 
 ## Prepare the public inputs
 

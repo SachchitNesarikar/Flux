@@ -129,6 +129,7 @@ def test_policy_finishes_everything(policy):
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.gpu
 def test_graph_replay_on_gpu():
     from twoclocks.graphs import GraphForward
     torch.manual_seed(0)

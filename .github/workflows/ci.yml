@@ -3,35 +3,54 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Test
+  static:
+    name: Static quality and repository integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-
-      - name: Install dependencies
+          cache-dependency-path: requirements-dev.txt
+      - name: Install development tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: Compile Python sources
+        run: python -m compileall -q .
+      - name: Validate JSON notebooks and benchmark data
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install pytest
-          if [ -f requirements-dev-cpu.txt ]; then
-            python -m pip install -r requirements-dev-cpu.txt
-          elif [ -f requirements-dev.txt ]; then
-            python -m pip install -r requirements-dev.txt
-          elif [ -f requirements.txt ] && [ -s requirements.txt ]; then
-            python -m pip install -r requirements.txt
-          fi
-          if [ -f kit/benchmark/requirements.txt ]; then
-            python -m pip install -r kit/benchmark/requirements.txt
-          elif [ -f benchmark/requirements.txt ]; then
-            python -m pip install -r benchmark/requirements.txt
-          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
 
-      - name: Run tests
-        run: python -m pytest tests -q
+          paths = [Path("colab_t4.ipynb"), Path("kit/colab.ipynb"),
+                   Path("kit/adapter-canary.json"), Path("kit/public-workloads.json"),
+                   Path("kit/public-oracle.json"), Path("results/practice.json"),
+                   Path("docs/benchmark-manifest.schema.json")]
+          for path in paths:
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"valid JSON: {path}")
+          PY
+
+  cpu-tests:
+    name: CPU correctness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev-cpu.txt
+      - name: Install CPU dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev-cpu.txt
+      - name: Run CPU tests
+        run: python -m pytest tests -q -m "not gpu"

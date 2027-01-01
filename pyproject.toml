@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+markers = [
+  "gpu: requires a CUDA-capable GPU",
+]

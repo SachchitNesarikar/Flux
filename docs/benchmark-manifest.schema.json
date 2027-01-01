@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FLUX benchmark manifest",
+  "type": "object",
+  "required": ["project", "version", "git_commit", "git_dirty", "environment", "model", "benchmark"],
+  "properties": {
+    "project": {"const": "FLUX"},
+    "version": {"type": ["string", "null"]},
+    "git_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
+    "git_dirty": {"type": ["boolean", "null"]},
+    "environment": {
+      "type": "object",
+      "required": ["gpu", "driver", "cuda_runtime", "python", "torch", "transformers", "os"],
+      "properties": {
+        "gpu": {"type": ["string", "null"]},
+        "driver": {"type": ["string", "null"]},
+        "cuda_runtime": {"type": ["string", "null"]},
+        "python": {"type": ["string", "null"]},
+        "torch": {"type": ["string", "null"]},
+        "transformers": {"type": ["string", "null"]},
+        "os": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "required": ["name", "revision"],
+      "properties": {
+        "name": {"type": ["string", "null"]},
+        "revision": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "benchmark": {
+      "type": "object",
+      "required": ["workloads", "workload_hashes", "trials", "seed", "command", "timestamp_utc"],
+      "properties": {
+        "workloads": {"type": "array", "items": {"type": "string"}},
+        "workload_hashes": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+        "trials": {"type": ["integer", "null"], "minimum": 1},
+        "seed": {"type": ["integer", "null"]},
+        "command": {"type": ["string", "null"]},
+        "timestamp_utc": {"type": ["string", "null"], "format": "date-time"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

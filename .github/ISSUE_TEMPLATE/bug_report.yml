@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible FLUX defect
+body:
+  - type: input
+    id: version
+    attributes:
+      label: FLUX version or commit SHA
+      placeholder: v0.4.11 or full commit SHA
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+  - type: input
+    id: torch
+    attributes:
+      label: PyTorch version
+  - type: input
+    id: transformers
+    attributes:
+      label: Transformers version
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware and driver/CUDA details
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and command
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs

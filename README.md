@@ -17,7 +17,7 @@
 
 ## Overview
 
-FLUX is a graph-assisted, stock-shaped **Two Clocks** implementation for greedy Qwen2.5-1.5B inference on a single NVIDIA T4.
+FLUX is an **experimental LLM inference optimization engine**: a graph-assisted, stock-shaped **Two Clocks** implementation for greedy Qwen2.5-1.5B inference on a single NVIDIA T4.
 
 It keeps several decoding requests active, schedules the four oldest streams at a time, reuses repeated prompt prefixes, and captures repeated forward pieces with CUDA graphs. Eager stock PyTorch forward paths remain available for verification and fallback.
 
@@ -76,8 +76,22 @@ The runner then asks for the project ZIP and discovers its layout instead of mat
 
 ### Tests and local checks
 
+For CPU development and test collection, install the shared dependencies and
+CPU-only development dependencies:
+
 ```bash
-python -m pytest tests -q
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt -r requirements-dev.txt -r requirements-dev-cpu.txt
+python -m pytest tests -q -m "not gpu"
+```
+
+The GPU-marked test and experiments require the pinned T4 setup described in
+`kit/benchmark/requirements-t4.txt` and `kit/benchmark/setup_t4.py`:
+
+```bash
+python -m pytest tests -q -m gpu
 python -m experiments.graph_check
 python -m experiments.check_gpu
 python -m experiments.batching_numerics
@@ -146,6 +160,9 @@ The Pressure trace measures latency under sustained request activity and is espe
 
 ## Architecture
 
+See [the architecture guide](docs/architecture.md) and
+[benchmark provenance requirements](docs/benchmarking.md).
+
 | Component | File | Responsibility |
 |---|---|---|
 | Scheduler | `twoclocks/scheduler.py` | Gives the four oldest decoding streams one token per cycle; prefills by oldest-prompt or shortest-remaining policy under a cost budget |
@@ -181,6 +198,17 @@ This is the strongest saved implementation in the FLUX line tested with the same
 
 > [!IMPORTANT]
 > Results are based on public practice workloads, not hidden-suite scoring. Peak memory, setup cost, host timing and private workload behavior still need to be measured on the final judge environment.
+
+The measured scope is greedy Qwen2.5-1.5B decoding on one Tesla T4, using the
+saved public Burst and Pressure practice workloads. The eager forward uses
+Qwen2-shaped Transformers module fields; the graph path captures one-token and
+128-token pieces when CUDA is available and replay checks pass. These results
+are hardware-, software-, model-revision-, and workload-dependent research
+evidence. They do not establish general model support or production readiness.
+
+Release and contributor guidance: [contributing](CONTRIBUTING.md),
+[release policy](RELEASE_POLICY.md), [changelog](CHANGELOG.md), and
+[security policy](SECURITY.md).
 
 **v0.4.11 does not claim:**
 
